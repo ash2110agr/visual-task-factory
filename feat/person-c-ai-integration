@@ -1,0 +1,27 @@
+import os
+from pathlib import Path
+from google import genai
+from google.genai import types
+
+
+def ask_vision_model(image_path: str | Path, question: str) -> str:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("Missing GEMINI_API_KEY environment variable.")
+
+    path = Path(image_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Image not found: {path}")
+
+    suffix = path.suffix.lower()
+    mime_type = "image/jpeg" if suffix in {".jpg", ".jpeg"} else "image/png"
+
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model="gemini-3.8-flash",
+        contents=[
+            types.Part.from_bytes(data=path.read_bytes(), mime_type=mime_type),
+            question,
+        ],
+    )
+    return (response.text or "").strip()
